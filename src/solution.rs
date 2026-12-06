@@ -19,15 +19,31 @@ impl Policy for Solution {
         self.q.push_back(j); // new jobs go to the back of the line
     }
 
-    fn pop(&mut self, f: Capacity, _t: Duration) -> Option<WaitingTask> {
-        if self.q.is_empty() {
-            return None;
+fn pop(&mut self, f: Capacity, t: Duration) -> Option<WaitingTask> {
+    let mut best_index = None;
+    let mut best_score = 0;
+
+    for i in 0..self.q.len() {
+        let job = &self.q[i];
+
+        if !f.fits(job) {
+            continue;
         }
-        if f.fits(&self.q[0]) {
-            return self.q.pop_front();
+
+        let wait = t.saturating_sub(job.arrived_at).as_millis();
+        let score = job.task.cpu_cost as u128 + wait / 100;
+
+        if best_index.is_none() || score > best_score {
+            best_index = Some(i);
+            best_score = score;
         }
-        None // front job doesnt fit so everybody waits. NO CUTTING
     }
+
+    match best_index {
+        Some(i) => self.q.remove(i),
+        None => None,
+    }
+}
 
     fn len(&self) -> usize {
         self.q.len()
