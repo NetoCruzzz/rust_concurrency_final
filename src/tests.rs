@@ -309,3 +309,30 @@ fn compare_solution_with_baseline() {
         100.0 * (baseline - candidate) / baseline
     );
 }
+#[test]
+fn workers_can_run_concurrently() {
+    let mut jobs = tasks(8, 10);
+
+    for job in &mut jobs {
+        job.duration_ms = 100;
+    }
+
+    let result = run_tasks(jobs, Duration::ZERO);
+
+    assert_eq!(result.counters.completed, 8);
+
+    let mut overlap = false;
+
+    for a in &result.tasks {
+        for b in &result.tasks {
+            if a.worker_id != b.worker_id
+                && a.start < b.finish
+                && b.start < a.finish
+            {
+                overlap = true;
+            }
+        }
+    }
+
+    assert!(overlap, "Workers are not running concurrently");
+}
